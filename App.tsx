@@ -1,11 +1,10 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { HashRouter as Router, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { HashRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { 
   CarFront, 
   Search, 
   ShoppingBag, 
-  User, 
   ChevronRight, 
   Star, 
   Zap, 
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react';
 import { CARS } from './constants';
 import { Car, CarType, CartItem } from './types';
-import { getCarRecommendation, RecommendationResponse } from './services/geminiService';
+import { getCarRecommendation } from './services/geminiService';
 
 // --- Shared Components ---
 
@@ -76,7 +75,6 @@ const Navbar: React.FC<{ cartCount: number; onToggleCart: () => void }> = ({ car
         <div className="md:hidden bg-slate-900 border-b border-slate-800 p-6 space-y-4 animate-in slide-in-from-top duration-300">
           <Link to="/inventory" className="block text-lg font-semibold text-slate-300" onClick={() => setIsMenuOpen(false)}>Inventory</Link>
           <Link to="/" className="block text-lg font-semibold text-slate-300" onClick={() => setIsMenuOpen(false)}>Showroom</Link>
-          <button className="block text-lg font-semibold text-slate-300">Test Drive</button>
         </div>
       )}
     </nav>
@@ -139,7 +137,7 @@ const CartDrawer: React.FC<{ isOpen: boolean; onClose: () => void; items: CartIt
   const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   return (
-    <div className={`fixed inset-0 z-[110] transition-visibility ${isOpen ? 'visible' : 'invisible'}`}>
+    <div className={`fixed inset-0 z-[110] transition-all ${isOpen ? 'visible' : 'invisible'}`}>
       <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />
       <div className={`absolute right-0 top-0 h-full w-full max-w-md bg-slate-950 shadow-2xl flex flex-col transform transition-transform duration-500 ease-out border-l border-slate-800 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="p-8 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
@@ -156,9 +154,6 @@ const CartDrawer: React.FC<{ isOpen: boolean; onClose: () => void; items: CartIt
                 <ShoppingBag className="w-10 h-10 text-slate-700" />
               </div>
               <p className="text-slate-400 font-medium">Your wishlist is currently empty.</p>
-              <Link to="/inventory" onClick={onClose} className="mt-6 text-blue-500 font-bold flex items-center">
-                Explore Fleet <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
             </div>
           ) : (
             items.map((item) => (
@@ -223,9 +218,14 @@ const AIChat: React.FC = () => {
     setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setIsLoading(true);
 
-    const response = await getCarRecommendation(userMsg);
-    setMessages(prev => [...prev, { role: 'assistant', content: response.text, sources: response.sources }]);
-    setIsLoading(false);
+    try {
+      const response = await getCarRecommendation(userMsg);
+      setMessages(prev => [...prev, { role: 'assistant', content: response.text, sources: response.sources }]);
+    } catch (err) {
+      setMessages(prev => [...prev, { role: 'assistant', content: "I encountered an error connecting to my core systems. Please try again in a moment." }]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -318,7 +318,6 @@ const Home: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car: Car
 
   return (
     <div className="pt-20">
-      {/* Hero Section */}
       <section className="relative h-[90vh] flex items-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img 
@@ -350,37 +349,18 @@ const Home: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car: Car
                 Enter Showroom
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition" />
               </Link>
-              <button className="inline-flex items-center justify-center bg-slate-900/50 backdrop-blur-md text-white font-bold py-5 px-10 rounded-2xl border border-slate-700 hover:bg-slate-800 transition">
-                Book a Private Viewing
-              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Trust Banner */}
-      <div className="bg-slate-900 py-10 border-y border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap justify-between gap-8 items-center opacity-60">
-          <span className="text-xl font-black tracking-tighter grayscale brightness-200">ASTON MARTIN</span>
-          <span className="text-xl font-black tracking-tighter grayscale brightness-200">FERRARI</span>
-          <span className="text-xl font-black tracking-tighter grayscale brightness-200">MERCEDES-AMG</span>
-          <span className="text-xl font-black tracking-tighter grayscale brightness-200">LAMBORGHINI</span>
-          <span className="text-xl font-black tracking-tighter grayscale brightness-200">PORSCHE</span>
-        </div>
-      </div>
-
-      {/* Featured Grid */}
       <section className="py-32 bg-slate-950 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[150px] rounded-full -translate-y-1/2 translate-x-1/2" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-20">
             <div>
               <h2 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tighter">THE SELECTION.</h2>
               <p className="text-slate-500 max-w-md font-medium">Meticulously inspected vehicles from the world's most prestigious manufacturers.</p>
             </div>
-            <Link to="/inventory" className="mt-6 md:mt-0 px-6 py-3 bg-slate-900 border border-slate-800 rounded-xl text-blue-400 hover:text-white hover:bg-blue-600 transition-all font-bold text-sm">
-              Explore Full Catalog
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
@@ -388,16 +368,6 @@ const Home: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car: Car
               <div key={car.id} className="group relative bg-slate-900/40 border border-slate-800/60 rounded-[2.5rem] overflow-hidden hover:border-blue-500/40 transition-all duration-500 hover:-translate-y-2 shadow-2xl shadow-black/20">
                 <div className="relative h-72 overflow-hidden">
                   <img src={car.image} className="w-full h-full object-cover transition duration-1000 group-hover:scale-110" alt={car.model} />
-                  <div className="absolute top-6 left-6 flex space-x-2">
-                    <span className="px-3 py-1 bg-slate-950/80 backdrop-blur-md rounded-lg text-[10px] font-black text-blue-400 border border-slate-700 uppercase tracking-widest">
-                      {car.type}
-                    </span>
-                    {car.specs.fuelType === 'Electric' && (
-                      <span className="px-3 py-1 bg-emerald-500/20 backdrop-blur-md rounded-lg text-[10px] font-black text-emerald-400 border border-emerald-500/20 uppercase tracking-widest flex items-center">
-                        <Zap className="w-3 h-3 mr-1" /> EV
-                      </span>
-                    )}
-                  </div>
                 </div>
                 <div className="p-8">
                   <div className="flex justify-between items-start mb-6">
@@ -407,19 +377,9 @@ const Home: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car: Car
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-black text-white">${car.price.toLocaleString()}</div>
-                      <div className="text-[10px] text-slate-600 font-bold uppercase tracking-widest">Starting MSRP</div>
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-3 mb-8">
-                    <div className="flex items-center text-slate-400 text-xs font-bold bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">
-                      <Zap className="w-4 h-4 mr-2 text-blue-500" /> {car.specs.acceleration} to 60
-                    </div>
-                    <div className="flex items-center text-slate-400 text-xs font-bold bg-slate-950/50 p-3 rounded-xl border border-slate-800/50">
-                      <Settings className="w-4 h-4 mr-2 text-blue-500" /> {car.specs.hp} HP
-                    </div>
-                  </div>
-
                   <div className="flex space-x-3">
                     <button 
                       onClick={() => onViewDetails(car)}
@@ -437,37 +397,6 @@ const Home: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car: Car
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Philosophy Section */}
-      <section className="py-32 bg-slate-900/50 border-y border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-blue-500 font-black text-xs uppercase tracking-[0.3em] mb-6 block">Our Ethos</span>
-          <h2 className="text-4xl md:text-6xl font-black text-white mb-12 tracking-tighter">Beyond the Machine.</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-left">
-            <div className="space-y-4">
-              <div className="w-14 h-14 bg-blue-600/10 rounded-2xl flex items-center justify-center border border-blue-500/20">
-                <ShieldCheck className="w-7 h-7 text-blue-500" />
-              </div>
-              <h4 className="text-xl font-bold text-white">Elite Warranty</h4>
-              <p className="text-slate-400 leading-relaxed">Every vehicle comes with our exclusive 3-year comprehensive white-glove warranty.</p>
-            </div>
-            <div className="space-y-4">
-              <div className="w-14 h-14 bg-indigo-600/10 rounded-2xl flex items-center justify-center border border-indigo-500/20">
-                <Settings className="w-7 h-7 text-indigo-500" />
-              </div>
-              <h4 className="text-xl font-bold text-white">Performance Lab</h4>
-              <p className="text-slate-400 leading-relaxed">Our master technicians calibrate every engine to peak manufacturer specifications before delivery.</p>
-            </div>
-            <div className="space-y-4">
-              <div className="w-14 h-14 bg-emerald-600/10 rounded-2xl flex items-center justify-center border border-emerald-500/20">
-                <CreditCard className="w-7 h-7 text-emerald-500" />
-              </div>
-              <h4 className="text-xl font-bold text-white">Seamless Acquisition</h4>
-              <p className="text-slate-400 leading-relaxed">Concierge financing and global shipping logistics handled by our dedicated acquisition team.</p>
-            </div>
           </div>
         </div>
       </section>
@@ -508,7 +437,7 @@ const Inventory: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car
               className="bg-slate-900 border border-slate-800 rounded-2xl pl-12 pr-6 py-4 w-full sm:w-72 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-semibold text-white placeholder-slate-600 shadow-xl shadow-black/20"
             />
           </div>
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-2xl p-1.5 overflow-x-auto shadow-xl shadow-black/20">
+          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-2xl p-1.5 overflow-x-auto">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -527,34 +456,17 @@ const Inventory: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car
           <div key={car.id} className="group bg-slate-900/40 border border-slate-800/60 rounded-[2.5rem] overflow-hidden hover:border-blue-500/40 transition-all duration-500 shadow-2xl">
             <div className="relative h-64 overflow-hidden" onClick={() => onViewDetails(car)}>
               <img src={car.image} className="w-full h-full object-cover transition duration-700 group-hover:scale-105" alt={car.model} />
-              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                <div className="bg-white text-slate-950 font-black px-6 py-3 rounded-xl transform translate-y-4 group-hover:translate-y-0 transition-transform">
-                  Full Details
-                </div>
-              </div>
             </div>
             <div className="p-8">
               <div className="flex justify-between items-start mb-6">
                 <div>
                   <h3 className="text-2xl font-black text-white">{car.make} {car.model}</h3>
-                  <span className="text-xs text-slate-500 font-black tracking-widest uppercase">{car.year} • {car.type}</span>
+                  <span className="text-xs text-slate-500 font-black tracking-widest uppercase">{car.year}</span>
                 </div>
               </div>
               
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/50">
-                  <div className="text-[10px] text-slate-600 uppercase font-black mb-1">Performance</div>
-                  <div className="text-sm font-bold text-slate-200">{car.specs.hp} HP</div>
-                </div>
-                <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800/50">
-                  <div className="text-[10px] text-slate-600 uppercase font-black mb-1">Max Velocity</div>
-                  <div className="text-sm font-bold text-slate-200">{car.specs.topSpeed}</div>
-                </div>
-              </div>
-
               <div className="flex items-center justify-between border-t border-slate-800 pt-6">
                 <div>
-                  <div className="text-[10px] text-slate-600 uppercase font-black tracking-widest mb-1">Inquiry Price</div>
                   <span className="text-2xl font-black text-white">${car.price.toLocaleString()}</span>
                 </div>
                 <button 
@@ -568,22 +480,9 @@ const Inventory: React.FC<{ onAddToCart: (car: Car) => void; onViewDetails: (car
           </div>
         ))}
       </div>
-
-      {filteredCars.length === 0 && (
-        <div className="text-center py-40 border-2 border-dashed border-slate-800 rounded-[3rem]">
-          <div className="w-20 h-20 bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Filter className="w-8 h-8 text-slate-600" />
-          </div>
-          <h3 className="text-2xl font-black text-slate-400">Inventory mismatch.</h3>
-          <p className="text-slate-600 mt-2 font-medium">Refine your search parameters or speak with our AI Concierge.</p>
-          <button onClick={() => {setFilter('All'); setSearchQuery('');}} className="mt-8 text-blue-500 font-bold underline">Reset Filters</button>
-        </div>
-      )}
     </div>
   );
 };
-
-// --- Main App ---
 
 const App: React.FC = () => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -634,63 +533,9 @@ const App: React.FC = () => {
         <AIChat />
 
         <footer className="bg-slate-950 border-t border-slate-900 pt-24 pb-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-20">
-              <div className="col-span-1 lg:col-span-1">
-                <Link to="/" className="flex items-center space-x-2 mb-8">
-                  <div className="bg-blue-600 p-2 rounded-xl">
-                    <CarFront className="w-6 h-6 text-white" />
-                  </div>
-                  <span className="text-2xl font-black tracking-tighter text-white uppercase italic">AutoElite</span>
-                </Link>
-                <p className="text-slate-500 leading-relaxed font-medium">
-                  The standard in luxury automotive acquisition. We define performance through precision and exclusivity.
-                </p>
-                <div className="mt-8 flex space-x-4">
-                  {['Twitter', 'Instagram', 'YouTube'].map(social => (
-                    <button key={social} className="w-10 h-10 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-center text-slate-500 hover:text-white hover:border-blue-500 transition-all">
-                      <span className="sr-only">{social}</span>
-                      <div className="w-5 h-5 bg-current mask-center rounded-sm" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h4 className="text-white font-black text-sm uppercase tracking-[0.2em] mb-8">Navigation</h4>
-                <ul className="space-y-4 text-sm font-bold">
-                  <li><Link to="/inventory" className="text-slate-500 hover:text-blue-500 transition">Showroom Inventory</Link></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Private Sales</button></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Test Drive Booking</button></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Car Valuation</button></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="text-white font-black text-sm uppercase tracking-[0.2em] mb-8">Experience</h4>
-                <ul className="space-y-4 text-sm font-bold">
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Elite Membership</button></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Service & Repair</button></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Track Days</button></li>
-                  <li><button className="text-slate-500 hover:text-blue-500 transition">Acquisition Support</button></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="text-white font-black text-sm uppercase tracking-[0.2em] mb-8">Join the Elite</h4>
-                <p className="text-slate-500 text-sm mb-6 font-medium">Receive updates on our monthly arrivals and private auctions.</p>
-                <div className="flex flex-col space-y-3">
-                  <input type="email" placeholder="Concierge email" className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:ring-1 focus:ring-blue-500 outline-none" />
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-xl transition shadow-lg shadow-blue-600/10">Subscribe</button>
-                </div>
-              </div>
-            </div>
-            <div className="pt-12 border-t border-slate-900 flex flex-col md:flex-row justify-between items-center gap-6">
-              <div className="text-slate-600 text-xs font-black uppercase tracking-widest">
-                © 2024 AUTOELITE GLOBAL HOLDINGS. ALL RIGHTS RESERVED.
-              </div>
-              <div className="flex space-x-8 text-[10px] text-slate-600 font-black uppercase tracking-[0.2em]">
-                <button className="hover:text-white transition">Terms</button>
-                <button className="hover:text-white transition">Privacy</button>
-                <button className="hover:text-white transition">Cookies</button>
-              </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div className="text-slate-600 text-xs font-black uppercase tracking-widest">
+              © 2024 AUTOELITE GLOBAL HOLDINGS. ALL RIGHTS RESERVED.
             </div>
           </div>
         </footer>
