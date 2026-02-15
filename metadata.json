@@ -1,0 +1,8 @@
+{
+  "name": "AutoElite - Premium Car Marketplace",
+  "description": "A high-end car e-commerce platform featuring AI-powered car recommendations, advanced filtering, and a sleek modern design.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
